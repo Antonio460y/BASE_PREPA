@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Preparatoria | Control con Supabase</title>
+    <link rel="stylesheet" href="./CSS/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1><i class="fas fa-graduation-cap"></i> Preparatoria · Control Integral (Supabase)</h1>
+        <div class="badge-data"><i class="fas fa-cloud-upload-alt"></i> Datos en la nube</div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="alumnos"><i class="fas fa-users"></i> Alumnos & Calificaciones</button>
+        <button class="tab-btn" data-tab="examenes"><i class="fas fa-file-alt"></i> Solicitud de Exámenes</button>
+        <button class="tab-btn" data-tab="graficos"><i class="fas fa-chart-line"></i> Gráficos & Estadísticas</button>
+    </div>
+
+    <!-- PANEL ALUMNOS -->
+    <div id="alumnos-pane" class="tab-pane active-pane">
+        <div class="card">
+            <div class="flex-between">
+                <h3><i class="fas fa-address-card"></i> Lista de estudiantes</h3>
+                <button id="btnAddStudent" class="btn-primary"><i class="fas fa-plus-circle"></i> Nuevo alumno</button>
+            </div>
+            <div class="table-wrapper">
+                <table id="studentsTable">
+                    <thead><tr><th>Matrícula</th><th>Nombre completo</th><th>Centro</th><th>Calif. Final</th><th>Materias Acreditadas</th><th>Materias Faltantes</th><th>Acciones</th></tr></thead>
+                    <tbody id="studentsTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL EXÁMENES -->
+    <div id="examenes-pane" class="tab-pane">
+        <div class="card">
+            <div class="flex-between">
+                <h3><i class="fas fa-clipboard-list"></i> Concentrado de exámenes</h3>
+                <button id="btnAddExam" class="btn-primary"><i class="fas fa-plus-circle"></i> Nueva solicitud</button>
+            </div>
+            <div class="table-wrapper">
+                <table id="examsTable">
+                    <thead><tr><th>Fecha solicitud</th><th>Matrícula</th><th>Estudiante</th><th>Examen solicitado</th><th>Quién pagó</th><th>Tipo pago</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="examsTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL GRÁFICOS -->
+    <div id="graficos-pane" class="tab-pane">
+        <div class="card">
+            <h3><i class="fas fa-chart-simple"></i> Dashboards visuales</h3>
+            <div class="charts-row">
+                <div class="chart-card">
+                    <h4>📊 Promedio final por alumno</h4>
+                    <canvas id="avgChart" width="400" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h4>📉 Materias faltantes (sin calif.)</h4>
+                    <canvas id="missingChart" width="400" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h4>📌 Estado de solicitudes</h4>
+                    <canvas id="examStatusChart" width="400" height="250"></canvas>
+                </div>
+            </div>
+            <div style="margin-block-start:20px;font-size:0.8rem;background:#F1F5F9;border-radius:24px;padding:12px;text-align:center;">
+                <i class="fas fa-info-circle"></i> Materias faltantes = calificaciones vacías. Acreditadas = con nota.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ALUMNO (crear/editar) -->
+<div id="studentModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><span id="modalStudentTitle">Agregar / Editar alumno</span><button id="closeModalBtn" class="close-modal-btn">&times;</button></div>
+        <form id="studentForm">
+            <div class="form-row">
+                <div class="form-field"><label>Matrícula *</label><input type="text" id="stuMatricula" required placeholder="Ej: 245151"></div>
+                <div class="form-field"><label>Nombre</label><input type="text" id="stuNombre" placeholder="Nombre"></div>
+                <div class="form-field"><label>Apellido Paterno</label><input type="text" id="stuPaterno" placeholder="Apellido paterno"></div>
+                <div class="form-field"><label>Apellido Materno</label><input type="text" id="stuMaterno" placeholder="Apellido materno"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-field"><label>Centro comunitario</label><input type="text" id="stuCentro" placeholder="Centro"></div>
+                <div class="form-field"><label>Fecha ingreso</label><input type="date" id="stuingreso"></div>
+                <div class="form-field"><label>Fecha conclusión</label><input type="date" id="stuconclusion"></div>
+            </div>
+            <label style="font-weight:600; margin-block-start:8px;"><i class="fas fa-book"></i> Calificaciones (22 materias, 0-10 o vacío)</label>
+            <div id="gradesGridContainer" class="grades-grid"></div>
+            <div style="display:flex; justify-content:flex-end; gap:12px; margin-block-start:10px;">
+                <button type="button" class="btn-secondary" id="cancelModalBtn">Cancelar</button>
+                <button type="submit" class="btn-primary">Guardar alumno</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NUEVO EXAMEN -->
+<div id="examModal" class="modal">
+    <div class="modal-content" style="max-inline-size: 600px;">
+        <div class="modal-header"><span>Registrar solicitud de examen</span><button id="closeExamModalBtn" class="close-modal-btn">&times;</button></div>
+        <form id="examForm">
+            <div class="form-row">
+                <div class="form-field"><label>Matrícula del alumno *</label><input type="text" id="examMatricula" required placeholder="Matrícula existente"></div>
+                <div class="form-field"><label>Fecha solicitud</label><input type="date" id="examFecha" required></div>
+            </div>
+            <div class="form-field"><label>Examen solicitado</label><input type="text" id="examNombre" required placeholder="Ej: Matemáticas 5"></div>
+            <div class="form-row">
+                <div class="form-field"><label>Quién pagó</label><input type="text" id="examQuienPago" placeholder="Nombre o referencia"></div>
+                <div class="form-field"><label>Tipo de pago</label><input type="text" id="examTipoPago" placeholder="Efectivo / Transferencia"></div>
+                <div class="form-field"><label>Monto (MXN)</label><input type="number" id="examMonto" step="0.01" placeholder="0.00"></div>
+            </div>
+            <div class="form-field"><label>Estado</label>
+                <select id="examEstado">
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Pagado">Pagado</option>
+                    <option value="Validado">Validado</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:12px; margin-block-start:20px;">
+                <button type="button" class="btn-secondary" id="cancelExamBtn">Cancelar</button>
+                <button type="submit" class="btn-primary">Guardar solicitud</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITAR EXAMEN -->
+<div id="examEditModal" class="modal">
+    <div class="modal-content" style="max-inline-size: 600px;">
+        <div class="modal-header"><span>Editar solicitud de examen</span><button id="closeExamEditModalBtn" class="close-modal-btn">&times;</button></div>
+        <form id="examEditForm">
+            <div class="form-row">
+                <div class="form-field"><label>Matrícula *</label><input type="text" id="editExamMatricula" required></div>
+                <div class="form-field"><label>Fecha solicitud</label><input type="date" id="editExamFecha" required></div>
+            </div>
+            <div class="form-field"><label>Examen solicitado</label><input type="text" id="editExamNombre" required></div>
+            <div class="form-row">
+                <div class="form-field"><label>Quién pagó</label><input type="text" id="editExamQuienPago"></div>
+                <div class="form-field"><label>Tipo de pago</label><input type="text" id="editExamTipoPago"></div>
+                <div class="form-field"><label>Monto (MXN)</label><input type="number" id="editExamMonto" step="0.01"></div>
+            </div>
+            <div class="form-field"><label>Estado</label>
+                <select id="editExamEstado">
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Pagado">Pagado</option>
+                    <option value="Validado">Validado</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:12px; margin-block-start:20px;">
+                <button type="button" class="btn-secondary" id="cancelExamEditBtn">Cancelar</button>
+                <button type="submit" class="btn-primary">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="./JS/script.js"></script>
+</body>
+</html>
